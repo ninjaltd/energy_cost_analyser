@@ -147,7 +147,7 @@ begin
   )
 
 rescue => e
-	print "An error occurred connecting to the radius database server\nError code: #{$!}\n"
+	print "An error occurred connecting to the energy market database server\nError code: #{$!}\n"
 	exit -1
 end
 
