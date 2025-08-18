@@ -2,11 +2,15 @@
 
 This script analyses energy usage data from an InfluxDB v1 database and runs TCO calculations on various different fixed or TOU market energy plans.  
 
+The influxdb metrics Grid_Consumption, Solar_Feed_In and Self_Consumption (in Watts) are integrated to retrieve the usage data per hour.  All analysis is performed on average prices across each hourly period.
+
 It will also look at an additional SQL database which contains the AEMO spot prices and calculate the TCO of amber energy wholesale pricing versus other market plans.   An SQL dump of this database is included in the repo with a couple of the last years data sets.
 
 A very simple model for simulating battery charging and discharging is also included in the script.
 
 Configuration of the influx and SQL credentials is done within config.yml.   Configuration of the plans, rates, and simulated battery charge/discharge are done within the ruby script itself inside constants at the beginning of the file.
+
+For wholesale market plans, an hourly cost break down (including mean/average price per hour) is also included along with the Volume Weighted Average Price across the whole period being analysed.
 
 Example output:
 
