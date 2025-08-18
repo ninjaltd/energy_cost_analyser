@@ -1,0 +1,14 @@
+database:
+  influx:
+    database: openhab_db
+    username: openhab
+    password: password
+
+  energy_market:
+    adapter: postgres
+    database: energy_market
+    host: localhost
+    port: 5432
+    user: energy
+    password: password
+
