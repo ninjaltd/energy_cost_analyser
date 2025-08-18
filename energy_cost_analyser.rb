@@ -38,13 +38,19 @@ AMBER_ENERGY = {
 SIMULATED_BATTERY_MAX_CAPACITY = 46
 
 SIMULATED_BATTERY_SELF_CONSUMPTION_HOURS = {
+  6  => true,
+  7  => true,
+  8  => true,
+  16  => true,
   17  => true,
   18  => true,
   19  => true,
   20  => true,
   21  => true,
+  22  => true,
+  23  => true,
 }
-SIMULATED_BATTERY_SELF_CONSUMPTION_CAPACITY = 13
+SIMULATED_BATTERY_SELF_CONSUMPTION_CAPACITY = 12
 
 SIMULATED_BATTERY_EXPORT = {
   17  => 15,
@@ -122,8 +128,8 @@ ENERGY_PLANS = {
   },
   'Origin Go Solar Variable' => { 
     supply:             1.2918,
-    export:             0.07, 
-    export_under_cap:   0.05, 
+    export:             0.05, 
+    export_under_cap:   0.07, 
     export_cap_kwh:     8,
     peak:               0.3086, 
     shoulder:           0.3086, 
