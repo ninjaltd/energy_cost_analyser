@@ -35,10 +35,11 @@ AMBER_ENERGY = {
   import_margin: 0.0341
 }
 
+INVERTER_LIMIT = 22  # kWp
+
 SIMULATED_BATTERY_MAX_CAPACITY = 46
 
 SIMULATED_BATTERY_SELF_CONSUMPTION_HOURS = {
-  6  => true,
   7  => true,
   8  => true,
   16  => true,
@@ -50,7 +51,7 @@ SIMULATED_BATTERY_SELF_CONSUMPTION_HOURS = {
   22  => true,
   23  => true,
 }
-SIMULATED_BATTERY_SELF_CONSUMPTION_CAPACITY = 12
+SIMULATED_BATTERY_SELF_CONSUMPTION_DAILY_LIMIT = 5000
 
 SIMULATED_BATTERY_EXPORT = {
   17  => 15,
@@ -58,13 +59,15 @@ SIMULATED_BATTERY_EXPORT = {
 }
 
 SIMULATED_BATTERY_CHARGE_HOURS = {
-  9 => true,
-  10 => true,
-  11 => true,
-  12 => true,
-  13 => true,
-  14 => true,
-  15 => true,
+#  2 => {:solar=>0,:grid=>3},
+#  3 => {:solar=>0,:grid=>3},
+  9 => {:solar=>0},
+  10 => {:solar=>0},
+  11 => {:solar=>0},
+  12 => {:solar=>0},
+  13 => {:solar=>0},
+  14 => {:solar=>0},
+  15 => {:solar=>0},
 }
 
 NO_EXPORT_HOURS = {
@@ -217,14 +220,25 @@ energy.each do |t, data|
 
   day = t.strftime("%Y-%m-%d")
     
-  # Simulate battery charging from solar
-  if SIMULATED_BATTERY_CHARGE_HOURS[t.hour]
-    for source in [:export, :selfcons]
-      if data[source] > 0
-        charge_amount = (battery_charge[day] + data[source]) > SIMULATED_BATTERY_MAX_CAPACITY ? (SIMULATED_BATTERY_MAX_CAPACITY - battery_charge[day]) : data[source]
-        battery_charge[day] += charge_amount
-        data[source] -= charge_amount
+  # Simulate battery charging
+  if allowed_sources = SIMULATED_BATTERY_CHARGE_HOURS[t.hour]
+    # Always try to use solar first !!
+    if allowed_sources[:solar]
+      for source in [:export,:selfcons]
+        if data[source] > 0
+          charge_amount = (battery_charge[day] + data[source]) > SIMULATED_BATTERY_MAX_CAPACITY ? (SIMULATED_BATTERY_MAX_CAPACITY - battery_charge[day]) : data[source]
+          battery_charge[day] += charge_amount
+          data[source] -= charge_amount
+        end
       end
+    end
+    # Fall back to importing from grid if allowed
+    if capacity_to_import = allowed_sources[:grid]
+      capacity_to_import = INVERTER_LIMIT if capacity_to_import > INVERTER_LIMIT
+      charge_amount = (battery_charge[day] + capacity_to_import) > SIMULATED_BATTERY_MAX_CAPACITY ? (SIMULATED_BATTERY_MAX_CAPACITY - battery_charge[day]) : capacity_to_import
+
+      battery_charge[day] += charge_amount
+      data[:import] += charge_amount
     end
   end
 
@@ -235,9 +249,9 @@ energy.each do |t, data|
       data[:export] += capacity_to_export
       battery_charge[day] -= capacity_to_export
     end
-    if SIMULATED_BATTERY_SELF_CONSUMPTION_HOURS[t.hour] && (battery_selfconsumed[day] <= SIMULATED_BATTERY_SELF_CONSUMPTION_CAPACITY)
+    if SIMULATED_BATTERY_SELF_CONSUMPTION_HOURS[t.hour] && (battery_selfconsumed[day] <= SIMULATED_BATTERY_SELF_CONSUMPTION_DAILY_LIMIT)
       orig_import = data[:import]
-      capacity_to_selfcons = SIMULATED_BATTERY_SELF_CONSUMPTION_CAPACITY - battery_selfconsumed[day]
+      capacity_to_selfcons = SIMULATED_BATTERY_SELF_CONSUMPTION_DAILY_LIMIT - battery_selfconsumed[day]
       capacity_to_selfcons = battery_charge[day] if capacity_to_selfcons > battery_charge[day]
       data[:import] -= capacity_to_selfcons
       if data[:import] < 0
